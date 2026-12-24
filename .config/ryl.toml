@@ -10,7 +10,7 @@
 # compatible with Prettier (the VS Code default YAML formatter) and `oxfmt-yaml`.
 
 indent-width = 2
-exclude = ["styles/", ".copier-answers.yml"]  # Copier writes the answers file
+exclude = ["styles/", ".copier-answers.yml"]
 
 # Prettier's YAML style
 [format]
