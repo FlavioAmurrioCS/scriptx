@@ -8,6 +8,9 @@ on:
   push:
     branches:
       - main
+  # prepare-release starts this on the release branch, since a PR opened with
+  # the workflow token doesn't trigger pull_request runs.
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
