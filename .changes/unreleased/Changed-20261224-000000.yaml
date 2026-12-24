@@ -1,0 +1,6 @@
+---
+kind: Changed
+body: >-
+  `scriptx` now requires Python 3.11 or newer. Python 3.9 and 3.10 reached end
+  of life. Users on them can stay on v0.1.6.
+time: 2026-12-24T00:00:00Z

@@ -87,7 +87,6 @@ def test_subprocess_run_failure() -> None:
 
 
 def test_latest_python() -> None:
-    mock_run: mock.MagicMock
     with mock.patch("scriptx.main.pythons") as mock_run:
         mock_run.return_value = {(3, 10): "/usr/bin/python3.10", (3, 9): "/usr/bin/python3.9"}
         from scriptx.main import latest_python
@@ -95,7 +94,7 @@ def test_latest_python() -> None:
         path = latest_python()
         assert path == "/usr/bin/python3.10"
         mock_run.assert_called_once()
-        mock_run.return_value = {}
+        mock_run.return_value = dict[tuple[int, int], str]()
         path = latest_python()
         assert path == sys.executable
 
@@ -215,7 +214,7 @@ def test_inventory(tmp_path: pathlib.Path) -> None:
 
 
 @pytest.mark.skip(reason="Just a template test function")
-def test_typing(  # noqa: PLR0913
+def test_typing(  # noqa: PLR0913, PLR0917
     caplog: pytest.LogCaptureFixture,
     capfd: pytest.CaptureFixture[str],
     capfdbinary: pytest.CaptureFixture[bytes],
@@ -231,3 +230,15 @@ def test_typing(  # noqa: PLR0913
     tmpdir_factory: pytest.TempdirFactory,
     tmpdir: pathlib.Path,  # LocalPath
 ) -> None: ...
+
+
+def test_python_m() -> None:
+    from importlib.metadata import version
+
+    result = subprocess.run(
+        [sys.executable, "-m", "scriptx", "--version"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert result.stdout.endswith(f" {version('scriptx')}\n")
