@@ -8,8 +8,7 @@ on:
   push:
     branches:
       - main
-  # prepare-release starts this on the release branch, since a PR opened with
-  # the workflow token doesn't trigger pull_request runs.
+  # Start a run by hand with `gh workflow run`.
   workflow_dispatch:
 permissions:
   contents: read
