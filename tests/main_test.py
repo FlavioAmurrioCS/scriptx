@@ -230,3 +230,15 @@ def test_typing(  # noqa: PLR0913, PLR0917
     tmpdir_factory: pytest.TempdirFactory,
     tmpdir: pathlib.Path,  # LocalPath
 ) -> None: ...
+
+
+def test_python_m() -> None:
+    from importlib.metadata import version
+
+    result = subprocess.run(
+        [sys.executable, "-m", "scriptx", "--version"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert result.stdout.endswith(f" {version('scriptx')}\n")
