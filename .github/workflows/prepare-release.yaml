@@ -31,6 +31,7 @@ jobs:
     permissions:
       contents: write # push the release branch
       pull-requests: write # open or update the release PR
+      actions: write # start the checks on the release branch
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,3 +61,10 @@ jobs:
             CHANGELOG.md
             pyproject.toml
             uv.lock
+      # A PR opened with the workflow token starts no pull_request runs, so
+      # start main.yaml on the branch. Its report check then runs on the
+      # PR's commit and satisfies branch protection.
+      - if: ${{ steps.changie.outputs.changed == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run main.yaml --ref chore/release --repo "$GITHUB_REPOSITORY"
