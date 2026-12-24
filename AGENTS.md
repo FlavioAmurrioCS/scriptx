@@ -48,9 +48,10 @@ tests in `tests/main_test.py` that call `main([...])` directly and check
 
 ## Template updates
 
-Run `copier update --trust` to pull in a newer template version, then
-resolve any conflicts. Change tooling in the template when it applies to
-every project. Don't edit `.copier-answers.yml` by hand.
+Renovate opens a PR when a newer template version is out. To update by
+hand, run `copier update`, then resolve any conflicts. Change tooling in the
+template when it applies to every project. Don't edit `.copier-answers.yml`
+by hand.
 
 ## Conventions
 
