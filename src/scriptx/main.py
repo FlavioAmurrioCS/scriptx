@@ -1,9 +1,8 @@
 #!/Users/flavio/opt/scriptx/installed_tools/sx/venv/bin/python
 # /// script
-# requires-python = ">=3.9"
+# requires-python = ">=3.11"
 # dependencies = [
 #   "packaging",
-#   "tomli >= 1.1.0 ; python_version < '3.11'",
 #   "uv",
 # ]
 # ///
@@ -13,6 +12,7 @@ from __future__ import annotations
 import argparse
 import atexit
 import contextlib
+import importlib.metadata
 import json
 import logging
 import operator
@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 from collections.abc import Callable
 from collections.abc import Generator
 from collections.abc import Iterator
@@ -36,18 +37,17 @@ from textwrap import dedent
 from typing import TYPE_CHECKING
 from typing import Literal
 from typing import NamedTuple
+from typing import cast
 
 if TYPE_CHECKING:
     from http.client import HTTPResponse
     from typing import Any
-    from typing import Union
+    from typing import NotRequired
+    from typing import Protocol
+    from typing import TypedDict
+    from typing import Unpack
 
-    from typing_extensions import NotRequired
-    from typing_extensions import Protocol
-    from typing_extensions import TypedDict
-    from typing_extensions import Unpack
-
-    _Params = Union[dict[str, Any], tuple[tuple[str, Any], ...], list[tuple[str, Any]], None]
+    _Params = dict[str, Any] | tuple[tuple[str, Any], ...] | list[tuple[str, Any]] | None
 
     HTTP_METHOD = Literal["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS", "TRACE"]
 
@@ -122,7 +122,7 @@ def http_request(  # noqa: C901, PLR0912, PLR0915
 
     final_url = url
     params = kwargs.get("params")
-    if params:
+    if params is not None and len(params) > 0:
         parts = urllib.parse.urlsplit(url)
         base_pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
 
@@ -154,28 +154,27 @@ def http_request(  # noqa: C901, PLR0912, PLR0915
 
     headers = {k.title(): v for k, v in (kwargs.get("headers") or {}).items()}
 
-    if kwargs.get("data") and kwargs.get("json"):
+    form = kwargs.get("data")
+    json_content = kwargs.get("json")
+    if form is not None and len(form) > 0 and json_content:
         msg = "Cannot set both 'data' and 'json'"
         raise ValueError(msg)
 
-    data = kwargs.get("data")
-
-    json_content = kwargs.get("json")
+    # urllib sends bytes: encode a mapping as a form, like requests does.
+    data = urllib.parse.urlencode(form).encode("utf-8") if form is not None else None
     if json_content is not None:
         if "Content-Type" not in headers:
             headers["Content-Type"] = "application/json"
-        data = json.dumps(json_content).encode("utf-8")  # type: ignore[assignment]
+        data = json.dumps(json_content).encode("utf-8")
 
     verify = kwargs.get("verify")
     verify = verify or False  # NOTE: Default to False if not provided
     import ssl
 
-    context: ssl.SSLContext | None
+    context: ssl.SSLContext
 
-    if verify is None:
-        context = None
-    elif isinstance(verify, (str, os.PathLike)):
-        verify_str = str(verify)
+    if isinstance(verify, (str, os.PathLike)):
+        verify_str = os.fspath(verify)
         if os.path.isdir(verify_str):
             context = ssl.create_default_context(capath=verify_str)
         else:
@@ -220,23 +219,21 @@ def http_request(  # noqa: C901, PLR0912, PLR0915
 
     req = urllib.request.Request(  # noqa: S310
         url=final_url,
-        data=data,  # type: ignore[arg-type]
+        data=data,
         headers=headers,
         # origin_req_host=None,
         # unverifiable=self.unverifiable,
         method=http_method,
     )
     logger.debug("Making HTTP %s request to %s", http_method, final_url)
-    response: HTTPResponse = urllib.request.urlopen(  # noqa: S310
-        url=req,
-        timeout=kwargs.get("timeout"),
-        # cafile=None, # Deprecated
-        # capath=None, # Deprecated
-        # cadefault=False, # Deprecated
-        context=context,
+    return cast(
+        "HTTPResponse",
+        urllib.request.urlopen(  # noqa: S310
+            url=req,
+            timeout=kwargs.get("timeout"),
+            context=context,
+        ),
     )
-
-    return response
 
 
 CONTENT_DISPOTION_PATTERN = re.compile(r'filename\*?=(?:UTF-8\'\')?\"?([^"]+)\"?')
@@ -248,9 +245,9 @@ def fetch_temp_file(url: str) -> Generator[str]:
     from urllib.parse import urlparse
 
     response = http_request(url)
-    filename: str = next(
-        iter(CONTENT_DISPOTION_PATTERN.findall(response.headers["content-disposition"] or "")), None
-    ) or os.path.basename(urlparse(url).path)
+    disposition = cast("str | None", response.headers["content-disposition"])
+    match = CONTENT_DISPOTION_PATTERN.search(disposition or "")
+    filename = cast("str", match.group(1)) if match else os.path.basename(urlparse(url).path)
     with tempfile.TemporaryDirectory(suffix=filename) as tmp_dir:
         full_path = os.path.join(tmp_dir, filename)
         with open(full_path, "wb") as f:
@@ -311,7 +308,7 @@ def pythons() -> Mapping[tuple[int, int, int], str]:
     for major, minor in [(3, i) for i in range(7, 15)]:
         exe_name = f"python{major}.{minor}"
         exe_path = shutil.which(exe_name)
-        if exe_path:
+        if exe_path is not None:
             ret[(major, minor, 0)] = exe_path
     return dict(sorted(ret.items()))
 
@@ -337,18 +334,9 @@ def extract_script_metadata(content: str) -> ScriptMetadata:
             break
     if not captured_content.strip():
         return {"requires-python": ">=3.12", "dependencies": []}
-    try:
-        if sys.version_info >= (3, 11):
-            import tomllib
-        else:
-            import tomli as tomllib
-        data: ScriptMetadata = tomllib.loads(captured_content)  # type: ignore[assignment,unused-ignore]
-        logger.debug("Parsed script metadata using tomli/tomllib: %s", data)
-        return data  # noqa: TRY300
-    except ImportError:
-        logger.debug("tomli or tomllib not available, falling back to regex parsing.")
-
-    return extract_script_metadata_with_regex(captured_content)
+    data = cast("ScriptMetadata", tomllib.loads(captured_content))
+    logger.debug("Parsed script metadata using tomllib: %s", data)
+    return data
 
 
 def extract_script_metadata_with_regex(captured_content: str) -> ScriptMetadata:
@@ -440,8 +428,8 @@ def version_spec_to_predicate(version_spec: str) -> Callable[[tuple[int, int, in
         if not cap:
             msg = f"Invalid version spec: {part}"
             raise ValueError(msg)
-        op: str = cap.group("op")
-        version: str = cap.group("version")
+        op = cast("str", cap.group("op"))
+        version = cast("str", cap.group("version"))
 
         def pred(ver: tuple[int, int, int], op: str = op, version: str = version) -> bool:
             return ops_func[op](ver, tuple(map(int, version.split("."))))
@@ -464,7 +452,7 @@ def matching_python(version_spec: str) -> list[tuple[int, int, int]]:
 
 def _create_virtualenv_uv(path: str, dependencies: list[str], python_executable: str) -> str:
     uv_bin = shutil.which("uv")
-    if not uv_bin:
+    if uv_bin is None:
         msg = "uv is not installed."
         raise RuntimeError(msg)
     uv_cmd_prefix = (
@@ -493,7 +481,7 @@ def _create_virtualenv_virtualenv(
     path: str, dependencies: list[str], python_executable: str
 ) -> str:
     virtualenv_bin = shutil.which("virtualenv")
-    if not virtualenv_bin:
+    if virtualenv_bin is None:
         msg = "virtualenv is not installed."
         raise RuntimeError(msg)
     cmd: tuple[str, ...] = (virtualenv_bin, path, "--no-download", f"--python={python_executable}")
@@ -528,12 +516,12 @@ def quick_atomic_delete(path: str) -> None:
 
 def create_virtualenv(path: str, dependencies: list[str], python_executable: str) -> str:
     uv_bin = shutil.which("uv")
-    if uv_bin:
+    if uv_bin is not None:
         return _create_virtualenv_uv(
             path=path, dependencies=dependencies, python_executable=python_executable
         )
     virtualenv_bin = shutil.which("virtualenv")
-    if virtualenv_bin:
+    if virtualenv_bin is not None:
         return _create_virtualenv_virtualenv(
             path=path, dependencies=dependencies, python_executable=python_executable
         )
@@ -576,8 +564,8 @@ class RegistryStore(MutableMapping[str, "Registry"]):
             location = self.resolve_location(key)
             if not os.path.exists(location):
                 raise KeyError(key)
-            with open(location) as f:
-                self._cache[key] = json.load(f)
+            with open(location, encoding="utf-8") as f:
+                self._cache[key] = cast("Registry", json.load(f))
         return self._cache[key]
 
     def __setitem__(self, key: str, value: Registry) -> None:
@@ -663,7 +651,7 @@ class Inventory(Mapping[str, str]):
         # Create a working directory to ensure all steps complete before installing
         # If not a file, download the file, hardcode the linkmode to "copy"
         # Create virtualenv from the script
-        if name and name in self:
+        if name is not None and name in self:
             print(f"Tool '{name}' is already installed.", file=sys.stderr)
             return None
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -693,8 +681,9 @@ class Inventory(Mapping[str, str]):
                     )
                     raise SystemExit(1)
             dependencies = script_metadata.get("dependencies", [])
-            indexes: list[ScriptMetadataToolUvIndex] = (
-                script_metadata.get("tool", {}).get("uv", {}).get("index", [])
+            indexes = cast(
+                "list[ScriptMetadataToolUvIndex]",
+                script_metadata.get("tool", {}).get("uv", {}).get("index", []),
             )
 
             default_index = (
@@ -713,7 +702,7 @@ class Inventory(Mapping[str, str]):
                 logger.debug("Setting default package index to %s", default_index)
                 os.environ["PIP_INDEX_URL"] = default_index
                 os.environ["UV_DEFAULT_INDEX"] = default_index
-            if extra_index:
+            if extra_index is not None:
                 logger.debug("Setting extra package index to %s", extra_index)
                 os.environ["PIP_EXTRA_INDEX_URL"] = extra_index
                 os.environ["UV_INDEX"] = extra_index
@@ -748,7 +737,7 @@ class Inventory(Mapping[str, str]):
 
     def uninstall(self, name: str) -> None:
         script_path = self.get(name)
-        if not script_path:
+        if script_path is None:
             print(f"Tool '{name}' is not installed.", file=sys.stderr)
             return
         metadata = self.get_metadata(name)
@@ -762,7 +751,7 @@ class Inventory(Mapping[str, str]):
         tool_dir = os.path.dirname(script_path)
         quick_atomic_delete(tool_dir)
 
-        if metadata:
+        if metadata is not None:
             venv_path = metadata["venv"]
             # Shouldnt be needed as venv is inside tool_dir, but just in case
             quick_atomic_delete(venv_path)
@@ -772,10 +761,12 @@ class Inventory(Mapping[str, str]):
             return []
         return [name for name in os.listdir(self.path) if name in self]
 
-    def get_metadata(self, name: str) -> InstalledTool:
+    def get_metadata(self, name: str) -> InstalledTool | None:
         metadata_file = os.path.join(self.path, name, "metadata.json")
-        with open(metadata_file) as f:
-            return json.load(f)
+        if not os.path.exists(metadata_file):
+            return None
+        with open(metadata_file, encoding="utf-8") as f:
+            return cast("InstalledTool", json.load(f))
 
     def __iter__(self) -> Iterator[str]:
         return iter(self.list_scripts())
@@ -813,7 +804,12 @@ INVENTORY = Inventory(
 ################################################################################
 # region: Commands
 ################################################################################
-VERSION = "0.1.0"
+def get_version() -> str:
+    try:
+        return importlib.metadata.version("scriptx")
+    except importlib.metadata.PackageNotFoundError:
+        # Running as a standalone script rather than the installed package.
+        return "0.0.0+unknown"
 
 
 class InstallCmd(NamedTuple):
@@ -1186,7 +1182,7 @@ class RegistryAddCmd(NamedTuple):
                         return 1
                     with open(location) as f:
                         try:
-                            data: Registry = json.load(f)
+                            data = cast("Registry", json.load(f))
                         except json.JSONDecodeError as e:
                             print(f"Failed to load registry from {self.src}: {e}", file=sys.stderr)
                             return 1
@@ -1369,7 +1365,7 @@ def main(argv: list[str] | tuple[str, ...] | None = None) -> int:
         "-V",
         "--version",
         action="version",
-        version=f"%(prog)s {VERSION}",
+        version=f"%(prog)s {get_version()}",
     )
 
     subparsers = parser.add_subparsers(dest="command")
@@ -1377,8 +1373,8 @@ def main(argv: list[str] | tuple[str, ...] | None = None) -> int:
         cmd_parser = subparsers.add_parser(cmd_name, help=cmd.__doc__ or None)
         cmd.arg_parser(cmd_parser)
     args = parser.parse_args(argv)
-    command: str | None = args.command
-    verbose: int = args.verbose
+    command = cast("str | None", args.command)
+    verbose = cast("int", args.verbose)
     if command is None:
         parser.print_help()
         return 1
@@ -1389,9 +1385,7 @@ def main(argv: list[str] | tuple[str, ...] | None = None) -> int:
     cls = SUB_COMMANDS[command]
     exclude_args = ("command", "verbose")
     try:
-        cmd_instance = cls(
-            **{k: v for k, v in vars(args).items() if k not in exclude_args}
-        )  # pyrefly: ignore[bad-instantiation]
+        cmd_instance = cls(**{k: v for k, v in vars(args).items() if k not in exclude_args})
     except TypeError as e:
         print(
             f"BUG!!!!!: {cls.__name__} received arguments from the parser that do not match its expected attributes: {e}",

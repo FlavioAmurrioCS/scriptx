@@ -1,0 +1,13 @@
+# Changes here will be overwritten by Copier. Run `copier update` instead of editing.
+_commit: 9fc78e0
+_src_path: https://github.com/FlavioAmurrioCS/copier-python.git
+author_email: 25621374+FlavioAmurrioCS@users.noreply.github.com
+author_name: Flavio Amurrio
+copyright_year: '2026'
+description: A lightweight manager for PEP 723 Python scripts - install, run, update,
+    and manage standalone scripts with isolated environments.
+github_owner: FlavioAmurrioCS
+min_python: '3.11'
+module_name: scriptx
+project_name: scriptx
+project_type: cli

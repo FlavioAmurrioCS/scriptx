@@ -1,0 +1,4 @@
+---
+kind: Fixed
+body: "`scriptx --version` prints the installed version. It always printed 0.1.0 before."
+time: 2026-12-24T00:00:01Z

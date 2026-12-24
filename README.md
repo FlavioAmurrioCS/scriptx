@@ -2,23 +2,11 @@
 
 [![PyPI - Version](https://img.shields.io/pypi/v/scriptx.svg)](https://pypi.org/project/scriptx)
 [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/scriptx.svg)](https://pypi.org/project/scriptx)
-[![pre-commit.ci status](https://results.pre-commit.ci/badge/github/FlavioAmurrioCS/scriptx/main.svg)](https://results.pre-commit.ci/latest/github/FlavioAmurrioCS/scriptx/main)
 
-A lightweight manager for PEP 723 Python scripts — install, run, update, and manage standalone scripts with isolated environments.
+A lightweight manager for PEP 723 Python scripts. Install, run, update and
+remove standalone scripts, each in its own virtual environment.
 
------
-
-## Table of Contents
-
-- [scriptx](#scriptx)
-  - [Table of Contents](#table-of-contents)
-  - [Installation](#installation)
-  - [Usage](#usage)
-    - [Install a tool](#install-a-tool)
-    - [Display installed scripts](#display-installed-scripts)
-    - [Execute the script via the tool](#execute-the-script-via-the-tool)
-    - [Execute script directly](#execute-script-directly)
-  - [License](#license)
+scriptx needs Python 3.11 or newer.
 
 ## Installation
 
@@ -32,7 +20,9 @@ uv tool install scriptx
 ```bash
 [flavio@mac ~/dev/github.com/FlavioAmurrioCS/scriptx]
 $ scriptx --help
-usage: scriptx [-h] [-v] [-V] {install,reinstall,upgrade,uninstall,list,run,edit,registry-add,registry-remove,registry-list,registry-update} ...
+usage: scriptx [-h] [-v] [-V]
+               {install,reinstall,upgrade,uninstall,list,run,edit,registry-add,registry-remove,registry-list,registry-update}
+               ...
 
 ScriptX v2 - A tool management system.
 
@@ -50,7 +40,7 @@ positional arguments:
     registry-list       List all registries.
     registry-update     Update specified registries or all if none specified.
 
-optional arguments:
+options:
   -h, --help            show this help message and exit
   -v, --verbose         Increase verbosity level.
   -V, --version         show program's version number and exit
@@ -65,28 +55,33 @@ Add the following to your shell profile to include ScriptX tools in your PATH:
 
 ### Install a tool
 
-Tool will:
-- Download the publicly avaiable url(in this case a github page url) or a file on disk.
-- Create a virtualenv for the script based on the inline script metadata.
-- It will copy the script into the ~/opt/scriptx/bin directory.
-- Update the `#!` `shebang` of the script to allow for faster execution.
-- NOTE: You can pass in a alternative name for the script, by default it will use the basename of the SRC.
+`scriptx install` takes a public URL, such as a GitHub Pages URL, or a file on
+disk. It then:
+
+- creates a virtual environment from the script's inline metadata;
+- copies the script into `~/opt/scriptx/bin`;
+- points the script's shebang (`#!`) at that environment, so it starts
+  faster.
+
+`--name` sets the command name. It defaults to the file name without its
+extension.
 
 ```bash
 [flavio@mac ~/dev/github.com/FlavioAmurrioCS/scriptx]
 $ scriptx install --help
-usage: scriptx install [-h] [--name NAME] [--link {symlink,copy,hardlink}] url_or_path
+usage: scriptx install [-h] [--name NAME] [--link {symlink,copy,hardlink}]
+                       url_or_path
 
 Install a tool from a URL or file path.
 
 positional arguments:
   url_or_path           URL or file path of the tool to install.
 
-optional arguments:
+options:
   -h, --help            show this help message and exit
   --name NAME           Optional name for the tool. If not provided, it will be derived from the URL or file path.
   --link {symlink,copy,hardlink}
-                        Method to link the tool in the inventory when is a local file (default: copy).
+                        Method to link the tool in the inventory when is a local file (default: symlink).
 
 Example:
   scriptx install ./file.py
@@ -105,6 +100,7 @@ $ head -n2 /Users/flavio/opt/scriptx/bin/uv_to_pipfile
 ```
 
 ### Display installed scripts
+
 ```json
 [flavio@mac ~/dev/github.com/FlavioAmurrioCS/scriptx]
 $ scriptx list
@@ -118,6 +114,7 @@ $ scriptx list
 ```
 
 ### Execute the script via the tool
+
 ```bash
 [flavio@mac ~/dev/github.com/FlavioAmurrioCS/scriptx]
 $ scriptx run uv_to_pipfile --help
@@ -133,7 +130,9 @@ optional arguments:
 ```
 
 ### Execute script directly
-NOTE: You must update your `PATH`
+
+Add the scriptx bin directory to your `PATH` first.
+
 ```bash
 [flavio@Mac ~/dev/github.com/FlavioAmurrioCS/scriptx]
 $ export PATH="${HOME}/opt/scriptx/bin:${PATH}"
@@ -150,7 +149,6 @@ options:
   --pipfile-lock PIPFILE_LOCK
                         Path to the Pipfile.lock file (default: ./Pipfile.lock)
 ```
-
 
 ## License
 
