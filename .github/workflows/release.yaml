@@ -36,16 +36,33 @@ jobs:
           install_args: changie
           cache: false
       - id: latest
-        uses: FlavioAmurrioCS/actions/changie@13bed3b60b426ed1e2d6848456708dbf6f9850eb # v1.4.0
+        uses: FlavioAmurrioCS/actions/changie@172a404903b1873ce1f224d020b2ab22b4f82692 # v1.5.0
         with:
           command: latest
       # Does nothing when the version is already tagged.
       - id: release
         if: ${{ steps.latest.outputs.version != '' }}
-        uses: FlavioAmurrioCS/actions/release@13bed3b60b426ed1e2d6848456708dbf6f9850eb # v1.4.0
+        uses: FlavioAmurrioCS/actions/release@172a404903b1873ce1f224d020b2ab22b4f82692 # v1.5.0
         with:
           version: ${{ steps.latest.outputs.version }}
           notes-file: ${{ steps.latest.outputs.notes-file }}
+
+  comment:
+    needs: release
+    if: ${{ needs.release.outputs.released == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # comment on the issues the release closes
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: FlavioAmurrioCS/actions/release-comments@172a404903b1873ce1f224d020b2ab22b4f82692 # v1.5.0
+        with:
+          version: ${{ needs.release.outputs.version }}
 
   build:
     needs: release

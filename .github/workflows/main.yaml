@@ -30,7 +30,7 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: vale sync
       - run: uv sync --frozen
-      - uses: FlavioAmurrioCS/actions/pre-commit@13bed3b60b426ed1e2d6848456708dbf6f9850eb # v1.4.0
+      - uses: FlavioAmurrioCS/actions/pre-commit@172a404903b1873ce1f224d020b2ab22b4f82692 # v1.5.0
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -129,7 +129,7 @@ jobs:
           pattern: junit-*
           path: ${{ runner.temp }}/junit
       - if: ${{ !cancelled() }}
-        uses: FlavioAmurrioCS/actions/junit-report@13bed3b60b426ed1e2d6848456708dbf6f9850eb # v1.4.0
+        uses: FlavioAmurrioCS/actions/junit-report@172a404903b1873ce1f224d020b2ab22b4f82692 # v1.5.0
         with:
           files: ${{ runner.temp }}/junit/*/junit.xml
           label: "{dir}"
@@ -140,14 +140,14 @@ jobs:
           pattern: coverage-*
           path: ${{ runner.temp }}/coverage
       - if: ${{ !cancelled() }}
-        uses: FlavioAmurrioCS/actions/coverage-report@13bed3b60b426ed1e2d6848456708dbf6f9850eb # v1.4.0
+        uses: FlavioAmurrioCS/actions/coverage-report@172a404903b1873ce1f224d020b2ab22b4f82692 # v1.5.0
         with:
           files: ${{ runner.temp }}/coverage/*/coverage.xml
           title: Coverage
           annotate: true
           min-diff-coverage: 80
       - if: ${{ !cancelled() }}
-        uses: FlavioAmurrioCS/actions/sticky-comment@13bed3b60b426ed1e2d6848456708dbf6f9850eb # v1.4.0
+        uses: FlavioAmurrioCS/actions/sticky-comment@172a404903b1873ce1f224d020b2ab22b4f82692 # v1.5.0
       - name: Every job passed
         if: ${{ !cancelled() }}
         env:
