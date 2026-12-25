@@ -22,7 +22,8 @@ template. `.copier-answers.yml` records the template version and the answers.
   vocabulary under `styles/config/vocabularies/Project/` is tracked.
 - `.github/workflows/`: `main.yaml` runs lint, tests and a package check,
   `prepare-release.yaml` opens the release PR, and `release.yaml` tags,
-  publishes to PyPI and signs.
+  publishes to PyPI and signs. `mise-lock.yaml` reruns `mise lock` on Renovate
+  PRs that change the mise config and pushes the result.
 
 ## Commands
 
@@ -49,9 +50,19 @@ tests in `tests/main_test.py` that call `main([...])` directly and check
 ## Template updates
 
 Renovate opens a PR when a newer template version is out. To update by
-hand, run `copier update`, then resolve any conflicts. Change tooling in the
-template when it applies to every project. Don't edit `.copier-answers.yml`
-by hand.
+hand:
+
+1. Run `copier update`. It merges the template changes since the version in
+   `.copier-answers.yml` and keeps local edits.
+2. Resolve the conflicts. Copier writes them into the files between
+   `<<<<<<<` and `>>>>>>>` markers, so search for those before committing.
+3. Delete any file that the project removed on purpose and the update brought
+   back. Copier restores missing template files.
+4. Run `mise lock`, `uv lock` and `mise run lint`. An update doesn't touch the
+   lock files.
+
+Change tooling in the template when it applies to every project. Don't edit
+`.copier-answers.yml` by hand.
 
 ## Conventions
 
