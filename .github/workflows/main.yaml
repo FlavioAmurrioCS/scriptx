@@ -30,7 +30,7 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: vale sync
       - run: uv sync --frozen
-      - uses: FlavioAmurrioCS/actions/pre-commit@172a404903b1873ce1f224d020b2ab22b4f82692 # v1.5.0
+      - uses: FlavioAmurrioCS/actions/pre-commit@3bd2b5a6515be9b936a3a45a732f4f84434c814e # v1.7.0
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -93,17 +93,10 @@ jobs:
         with:
           install_args: uv python
       - run: uv build
-      - name: Run each distribution in a clean environment
-        run: |
-          want="scriptx $(uv version --short)"
-          for dist in dist/*.whl dist/*.tar.gz; do
-            got=$(uvx --isolated --from "$dist" scriptx --version)
-            echo "$dist: $got"
-            if [[ $got != "$want" ]]; then
-              echo "::error::$dist printed '$got', expected '$want'"
-              exit 1
-            fi
-          done
+      # Installs each distribution in a clean environment and checks its version.
+      - uses: FlavioAmurrioCS/actions/python-dist-check@3bd2b5a6515be9b936a3a45a732f4f84434c814e # v1.7.0
+        with:
+          command: scriptx
   report:
     # Waits for every other job, so their results go into one comment, and
     # still reports when they fail. Its last step is the check main requires.
@@ -129,7 +122,7 @@ jobs:
           pattern: junit-*
           path: ${{ runner.temp }}/junit
       - if: ${{ !cancelled() }}
-        uses: FlavioAmurrioCS/actions/junit-report@172a404903b1873ce1f224d020b2ab22b4f82692 # v1.5.0
+        uses: FlavioAmurrioCS/actions/junit-report@3bd2b5a6515be9b936a3a45a732f4f84434c814e # v1.7.0
         with:
           files: ${{ runner.temp }}/junit/*/junit.xml
           label: "{dir}"
@@ -140,14 +133,14 @@ jobs:
           pattern: coverage-*
           path: ${{ runner.temp }}/coverage
       - if: ${{ !cancelled() }}
-        uses: FlavioAmurrioCS/actions/coverage-report@172a404903b1873ce1f224d020b2ab22b4f82692 # v1.5.0
+        uses: FlavioAmurrioCS/actions/coverage-report@3bd2b5a6515be9b936a3a45a732f4f84434c814e # v1.7.0
         with:
           files: ${{ runner.temp }}/coverage/*/coverage.xml
           title: Coverage
           annotate: true
           min-diff-coverage: 80
       - if: ${{ !cancelled() }}
-        uses: FlavioAmurrioCS/actions/sticky-comment@172a404903b1873ce1f224d020b2ab22b4f82692 # v1.5.0
+        uses: FlavioAmurrioCS/actions/sticky-comment@3bd2b5a6515be9b936a3a45a732f4f84434c814e # v1.7.0
       - name: Every job passed
         if: ${{ !cancelled() }}
         env:

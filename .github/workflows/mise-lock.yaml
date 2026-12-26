@@ -85,38 +85,21 @@ jobs:
     permissions:
       contents: write # push the lock files to the PR branch
     steps:
-      # Keeps the token for the push below; this job ends after it.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.head_ref }}
+          persist-credentials: false
+      # push-to-pr's `from` mirrors the repository root, so put the artifact under .config/mise.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: mise-lock
-          path: ${{ runner.temp }}/mise
-      - name: Commit and push
-        env:
-          BRANCH: ${{ github.head_ref }}
-          LOCKED_SHA: ${{ github.event.pull_request.head.sha }}
-          LOCKED: ${{ runner.temp }}/mise
-        run: |
-          if [ "$(git rev-parse HEAD)" != "$LOCKED_SHA" ]; then
-            echo "::notice::$BRANCH has moved on since lock ran. The run for its new commit locks again."
-            exit 0
-          fi
-          # Only the lock files: the config is the PR's own.
-          rm -rf .config/mise/locks
-          cp "$LOCKED/mise.lock" .config/mise/mise.lock
-          if [ -d "$LOCKED/locks" ]; then
-            cp -R "$LOCKED/locks" .config/mise/locks
-          fi
-          git add --all .config/mise/mise.lock .config/mise/locks
-          if git diff --cached --quiet; then
-            echo "Nothing to commit."
-            exit 0
-          fi
-          # renovate.json lists this author in gitIgnoredAuthors, so Renovate keeps rebasing the branch.
-          git -c core.hooksPath=/dev/null \
-            -c user.name="github-actions[bot]" \
-            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "Update mise.lock"
-          git -c core.hooksPath=/dev/null push origin "HEAD:refs/heads/$BRANCH"
+          path: ${{ runner.temp }}/locked/.config/mise
+      # Only the lock files: the config is the PR's own. It does nothing when the branch has
+      # moved on since lock ran, and the run for the new commit locks again.
+      - uses: FlavioAmurrioCS/actions/push-to-pr@3bd2b5a6515be9b936a3a45a732f4f84434c814e # v1.7.0
+        with:
+          from: ${{ runner.temp }}/locked
+          paths: |
+            .config/mise/mise.lock
+            .config/mise/locks
+          message: Update mise.lock
