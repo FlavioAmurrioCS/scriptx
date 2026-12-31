@@ -1,5 +1,6 @@
 # scriptx
 
+[![Tests](https://github.com/FlavioAmurrioCS/scriptx/actions/workflows/main.yaml/badge.svg?branch=main)](https://github.com/FlavioAmurrioCS/scriptx/actions/workflows/main.yaml?query=branch%3Amain)
 [![PyPI - Version](https://img.shields.io/pypi/v/scriptx.svg)](https://pypi.org/project/scriptx)
 [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/scriptx.svg)](https://pypi.org/project/scriptx)
 
