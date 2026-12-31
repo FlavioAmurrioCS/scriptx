@@ -90,10 +90,10 @@ url_api = "https://api.github.com/repos/owenlamont/ryl/releases/assets/875045926
 provenance = "github-attestations"
 
 [[tools."pypi:system-hooks"]]
-version = "2026.12.25"
+version = "2026.12.29"
 backend = "pypi:system-hooks"
-specifiers = ["2026.12.25"]
-uv = { path = "locks/pypi-system-hooks/2026.12.25", digest = "sha256:3aebc19eb06d6780715ad8ed3e371b02ec595c384a60896808af90b71cdeb405" }
+specifiers = ["2026.12.29"]
+uv = { path = "locks/pypi-system-hooks/2026.12.29", digest = "sha256:995c19cd7ff419683326b2b77b11655b69df6c2ee324108fec638d8151f8c99c" }
 
 [[tools.python]]
 version = "3.11.18"
